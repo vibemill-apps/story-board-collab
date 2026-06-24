@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ post.title }} - Scrapbook</title>
+    <style>
+        :root {
+            --bg: #1a1a1a;
+            --card-bg: #2a2a2a;
+            --text: #e0e0e0;
+            --accent: #6c9ebf;
+            --border: #3a3a3a;
+            --muted: #888;
+            --font: 'Courier New', monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .flash { background: #333; padding: 10px; border-left: 4px solid var(--accent); margin: 10px 0; }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        .meta { color: var(--muted); font-size: 0.85em; }
+        .btn {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            padding: 5px 12px;
+            cursor: pointer;
+            font-family: var(--font);
+            border-radius: 3px;
+        }
+        .btn:hover { background: var(--accent); color: var(--bg); }
+        input, textarea {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px;
+            width: 100%;
+            font-family: var(--font);
+            margin-bottom: 10px;
+        }
+        textarea { min-height: 60px; resize: vertical; }
+        .comment { border-left: 2px solid var(--border); padding-left: 15px; margin: 10px 0; }
+        .comment .meta { font-size: 0.8em; }
+        .reply-form { margin-left: 15px; }
+        .like-form { display: inline; }
+        hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <a href="{{ url_for('index') }}">← Back to timeline</a>
+
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for msg in messages %}
+            <div class="flash">{{ msg }}</div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="card">
+        <h2>{{ post.title }}</h2>
+        <div class="meta">by {{ post.author.username }} · {{ post.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+        <p>{{ post.content }}</p>
+        {% if post.media_url %}
+            <img src="{{ post.media_url }}" alt="media" style="max-width:100%; max-height:400px; margin-top:10px;">
+        {% endif %}
+        <div style="margin-top:15px;">
+            <span>❤️ {{ post.like_count() }}</span>
+            <form class="like-form" method="POST" action="{{ url_for('toggle_like', post_id=post.id) }}">
+                <button type="submit" class="btn" style="padding:2px 8px;">Like</button>
+            </form>
+        </div>
+    </div>
+
+    <hr>
+
+    <h3>Comments ({{ post.comment_count() }})</h3>
+
+    {% if current_user.is_authenticated %}
+    <div class="card">
+        <form method="POST" action="{{ url_for('new_comment', post_id=post.id) }}">
+            <textarea name="content" placeholder="Add a memory or thought..." required></textarea>
+            <button type="submit" class="btn">Comment</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div>
+    {% for comment in top_comments %}
+        <div class="comment">
+            <div class="meta">{{ comment.author.username }} · {{ comment.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+            <p>{{ comment.content }}</p>
+            {% if current_user.is_authenticated %}
+            <form class="reply-form" method="POST" action="{{ url_for('new_comment', post_id=post.id) }}">
+                <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                <textarea name="content" placeholder="Reply..." style="min-height:40px;"></textarea>
+                <button type="submit" class="btn" style="padding:2px 8px;">Reply</button>
+            </form>
+            {% endif %}
+            {% if comment.replies %}
+                {% for reply in comment.replies %}
+                <div class="comment" style="margin-left:20px;">
+                    <div class="meta">{{ reply.author.username }} · {{ reply.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                    <p>{{ reply.content }}</p>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    {% else %}
+        <p style="color: var(--muted);">No comments yet.</p>
+    {% endfor %}
+    </div>
+</body>
+</html>
